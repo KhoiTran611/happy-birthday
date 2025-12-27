@@ -110,43 +110,6 @@
       color: rgba(226,232,240,.65);
     }
 
-    /* Balloons */
-    .balloons{position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden;}
-    .balloon{
-      position:absolute;
-      bottom:-120px;
-      width: 56px;
-      height: 74px;
-      border-radius: 60% 60% 55% 55%;
-      filter: drop-shadow(0 18px 25px rgba(0,0,0,.25));
-      opacity: .9;
-      animation: floatUp linear infinite;
-    }
-    .balloon::after{
-      content:"";
-      position:absolute;
-      left:50%;
-      bottom:-9px;
-      width: 10px;
-      height: 12px;
-      transform: translateX(-50%) rotate(45deg);
-      background: inherit;
-      border-radius: 2px;
-    }
-    .string{
-      position:absolute;
-      left:50%;
-      bottom:-85px;
-      width:1px;
-      height:90px;
-      background: rgba(226,232,240,.35);
-      transform: translateX(-50%);
-    }
-    @keyframes floatUp{
-      from{transform: translateY(0) translateX(0) rotate(-2deg)}
-      to{transform: translateY(-120vh) translateX(45px) rotate(2deg)}
-    }
-
     /* small stars */
     .stars{
       position:absolute; inset:0;
@@ -162,6 +125,38 @@
       z-index:0;
     }
     @keyframes twinkle{from{opacity:.22}to{opacity:.5}}
+
+    /* Floating text */
+    .floating-texts{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:1;
+    }
+    .float-text{
+      position:absolute;
+      bottom:-60px;
+      font-size: 22px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0.9;
+      animation: floatText linear infinite;
+      text-shadow: 0 6px 18px rgba(0,0,0,.35);
+      letter-spacing: .2px;
+      filter: drop-shadow(0 10px 24px rgba(0,0,0,.18));
+    }
+    @keyframes floatText{
+      from{
+        transform: translateY(0) translateX(0) scale(0.9);
+        opacity: 0;
+      }
+      10%{ opacity:1; }
+      to{
+        transform: translateY(-120vh) translateX(40px) scale(1.06);
+        opacity: 0;
+      }
+    }
 
     /* toast */
     .toast{
@@ -190,19 +185,23 @@
 
 <body>
   <div class="stars"></div>
-  <div class="balloons" id="balloons"></div>
+  <div class="floating-texts" id="floatingTexts"></div>
 
   <div class="wrap">
     <div class="card">
       <div class="content">
-        <h1>Chúc mừng sinh nhật Jane nka! 🎂</h1>
+        <h1>Chúc mừng sinh nhật! 🎂</h1>
         <p id="wish">
-          Gud mỏning, háp pi bớt đay 🎉
+          Chúc bạn một tuổi mới thật nhiều sức khỏe, may mắn, vui vẻ và đạt được mọi điều bạn muốn.
+          Hôm nay cứ tận hưởng hết mình nhé! 🎉
         </p>
 
         <div class="btnRow">
           <button id="musicBtn">🔊 Bật nhạc</button>
+          <button id="newWishBtn">✨ Đổi lời chúc</button>
         </div>
+
+        <div class="hint">Nhạc sẽ tự chạy sau lần click đầu tiên (do trình duyệt chặn auto-play).</div>
       </div>
     </div>
   </div>
@@ -210,35 +209,6 @@
   <div class="toast" id="toast">🎶 Nhạc đang chạy!</div>
 
 <script>
-  // ===== Balloons =====
-  const balloonsBox = document.getElementById("balloons");
-  function rand(min,max){ return Math.random()*(max-min)+min; }
-
-  function makeBalloon(){
-    const b = document.createElement("div");
-    b.className = "balloon";
-
-    const x = Math.random()*100;
-    const dur = rand(10, 18);
-    const delay = rand(0, 2.5);
-    const hue = Math.floor(rand(0, 360));
-
-    b.style.left = x + "%";
-    b.style.animationDuration = dur + "s";
-    b.style.animationDelay = delay + "s";
-    b.style.background = `hsla(${hue}, 85%, 60%, 0.85)`;
-
-    const s = document.createElement("div");
-    s.className = "string";
-    b.appendChild(s);
-
-    balloonsBox.appendChild(b);
-    setTimeout(()=> b.remove(), (dur + delay) * 1000 + 600);
-  }
-
-  for(let i=0;i<12;i++) makeBalloon();
-  setInterval(makeBalloon, 900);
-
   // ===== Toast =====
   const toast = document.getElementById("toast");
   let toastTimer = null;
@@ -249,13 +219,58 @@
     toastTimer = setTimeout(()=>toast.classList.remove("show"), 1400);
   }
 
+  // ===== Wishes =====
+  const wishEl = document.getElementById("wish");
+  const wishes = [
+    "Chúc bạn một tuổi mới thật nhiều sức khỏe, may mắn, vui vẻ và đạt được mọi điều bạn muốn. 🎉",
+    "Chúc bạn luôn rực rỡ như hôm nay, mọi chuyện suôn sẻ, tiền vô đều, niềm vui đầy. ✨",
+    "Chúc bạn bình an, hạnh phúc, và luôn có người thương bên cạnh. 💛",
+    "Chúc bạn học/việc mượt, mục tiêu tới đâu đạt tới đó, ngày nào cũng có động lực. 🚀",
+    "Chúc bạn cười nhiều hơn, stress ít hơn, và luôn gặp điều tốt lành. 🌿"
+  ];
+  document.getElementById("newWishBtn").addEventListener("click", ()=>{
+    wishEl.textContent = wishes[Math.floor(Math.random()*wishes.length)];
+    toastShow("✨ Đổi lời chúc!");
+  });
+
+  // ===== Floating text =====
+  const floatBox = document.getElementById("floatingTexts");
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  const texts = [
+    "🎉 Chúc mừng sinh nhật!",
+    "🎂 Happy Birthday",
+    "🥳 Have a great day!",
+    "✨ Best wishes",
+    "💖 Always happy",
+    "🎁 All the best",
+    "🌟 Shine bright!",
+    "🍰 Enjoy your cake!"
+  ];
+
+  function createFloatingText(){
+    const el = document.createElement("div");
+    el.className = "float-text";
+    el.textContent = texts[Math.floor(Math.random()*texts.length)];
+
+    el.style.left = rand(4, 82) + "%";
+    el.style.animationDuration = rand(9, 15) + "s";
+    el.style.fontSize = rand(18, 30) + "px";
+    el.style.color = `hsl(${rand(0,360)}, 85%, 70%)`;
+
+    floatBox.appendChild(el);
+    setTimeout(()=> el.remove(), 17000);
+  }
+
+  for(let i=0;i<10;i++) createFloatingText();
+  setInterval(createFloatingText, 850);
+
   // ===== Music (WebAudio - không cần mp3) =====
   const musicBtn = document.getElementById("musicBtn");
   let audioCtx = null;
   let playing = false;
   let osc = null, gain = null, timer = null;
 
-  // giai điệu "Happy Birthday" đơn giản (tần số Hz)
   const melody = [
     262,262,294,262,349,330,
     262,262,294,262,392,349,
@@ -300,6 +315,15 @@
     if(!playing) startMusic();
     else stopMusic();
   });
+
+  // ===== Auto-start music after first interaction (browser policy) =====
+  function enableAutoMusic(){
+    if(!playing) startMusic();
+    document.removeEventListener("click", enableAutoMusic);
+    document.removeEventListener("touchstart", enableAutoMusic);
+  }
+  document.addEventListener("click", enableAutoMusic, { once:false });
+  document.addEventListener("touchstart", enableAutoMusic, { once:false });
 </script>
 </body>
 </html>
