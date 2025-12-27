@@ -7,6 +7,7 @@
   <style>
     html,body{height:100%; margin:0; background:#000; overflow:hidden;}
     canvas{display:block; width:100vw; height:100vh;}
+
     .hint{
       position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
       color:rgba(255,255,255,.75);
@@ -18,12 +19,52 @@
       border-radius:999px;
       user-select:none;
       backdrop-filter: blur(6px);
+      z-index:5;
     }
     .hint b{color:#fff}
+
+    /* balloons */
+    .balloons{
+      position:fixed; inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:4;
+    }
+    .balloon{
+      position:absolute;
+      bottom:-120px;
+      width:56px; height:74px;
+      border-radius: 60% 60% 55% 55%;
+      opacity:.9;
+      filter: drop-shadow(0 18px 25px rgba(0,0,0,.25));
+      animation: floatUp linear infinite;
+    }
+    .balloon::after{
+      content:"";
+      position:absolute;
+      left:50%; bottom:-9px;
+      width:10px; height:12px;
+      transform: translateX(-50%) rotate(45deg);
+      background: inherit;
+      border-radius:2px;
+    }
+    .string{
+      position:absolute;
+      left:50%; bottom:-85px;
+      width:1px; height:90px;
+      background: rgba(226,232,240,.35);
+      transform: translateX(-50%);
+    }
+    @keyframes floatUp{
+      from{transform: translateY(0) translateX(0) rotate(-2deg)}
+      to{transform: translateY(-120vh) translateX(45px) rotate(2deg)}
+    }
   </style>
 </head>
 <body>
+
 <canvas id="c"></canvas>
+<div class="balloons" id="balloons"></div>
 <div class="hint">Click anywhere to enable <b>music</b> 🎶</div>
 
 <script>
@@ -60,13 +101,11 @@
     for(let y=0; y<H; y+=density*DPR){
       for(let x=0; x<W; x+=density*DPR){
         const i = (y*W + x)*4;
-        // sample "white" pixels from our drawing
-        if(img[i+3] > 0 && img[i] > 200){ // alpha + brightness
+        if(img[i+3] > 0 && img[i] > 200){
           pts.push({x, y});
         }
       }
     }
-    // shuffle
     for(let i=pts.length-1;i>0;i--){
       const j = (Math.random()*(i+1))|0;
       [pts[i], pts[j]] = [pts[j], pts[i]];
@@ -75,7 +114,6 @@
   }
 
   function drawCakeSilhouette(g){
-    // draw in white on transparent
     g.save();
     g.clearRect(0,0,W,H);
     g.translate(W/2, H/2);
@@ -89,31 +127,20 @@
     g.fillStyle = "#fff";
     g.globalAlpha = 1;
 
-    // plate
-    roundRect(g, cx - s*0.55, cy + s*0.35, s*1.10, s*0.10, s*0.08);
-    g.fill();
+    roundRect(g, cx - s*0.55, cy + s*0.35, s*1.10, s*0.10, s*0.08); g.fill();
+    roundRect(g, cx - s*0.42, cy + s*0.10, s*0.84, s*0.30, s*0.10); g.fill();
+    roundRect(g, cx - s*0.32, cy - s*0.05, s*0.64, s*0.22, s*0.09); g.fill();
 
-    // bottom layer
-    roundRect(g, cx - s*0.42, cy + s*0.10, s*0.84, s*0.30, s*0.10);
-    g.fill();
-
-    // top layer
-    roundRect(g, cx - s*0.32, cy - s*0.05, s*0.64, s*0.22, s*0.09);
-    g.fill();
-
-    // icing cap
     g.beginPath();
     g.ellipse(cx, cy - s*0.06, s*0.32, s*0.08, 0, 0, Math.PI*2);
     g.fill();
 
-    // candles (3)
     const candleY = cy - s*0.22;
     const candleH = s*0.18;
     const candleW = s*0.06;
     [-0.14, 0, 0.14].forEach((dx)=>{
       roundRect(g, cx + dx*s - candleW/2, candleY, candleW, candleH, candleW*0.35);
       g.fill();
-      // flame
       g.beginPath();
       g.ellipse(cx + dx*s, candleY - s*0.05, s*0.03, s*0.05, 0, 0, Math.PI*2);
       g.fill();
@@ -132,12 +159,11 @@
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.font = `800 ${fontSize}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
-    // slight letter spacing effect by manual draw
+
     const cx = W/2, cy = H/2;
     const letters = text.split("");
     const spacing = fontSize*0.07;
     let totalW = 0;
-    // measure each letter
     const widths = letters.map(ch => {
       const w = g.measureText(ch).width;
       totalW += w;
@@ -145,17 +171,13 @@
     });
     totalW += spacing*(letters.length-1);
     let x = cx - totalW/2;
+
     for(let i=0;i<letters.length;i++){
       const ch = letters[i];
       const w = widths[i];
       g.fillText(ch, x + w/2, cy);
       x += w + spacing;
     }
-
-    // small subtitle dots (optional)
-    g.globalAlpha = 0.8;
-    g.font = `600 ${Math.floor(fontSize*0.24)}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
-    g.fillText("Wishing you the best day ever ✨", W/2, cy + fontSize*0.62);
 
     g.restore();
   }
@@ -181,10 +203,9 @@
   rebuildTargets();
   addEventListener("resize", () => { resize(); rebuildTargets(); initParticles(); });
 
-  // --- Particles ---
-  const N = 1400; // adjust density
+  // --- Particles (main dots) ---
+  const N = 1400;
   const particles = [];
-  const center = () => ({x: W/2, y: H/2});
   function initParticles(){
     particles.length = 0;
     for(let i=0;i<N;i++){
@@ -195,27 +216,21 @@
         vy: (Math.random()*2-1)*0.6*DPR,
         tx: Math.random()*W,
         ty: Math.random()*H,
-        a: 0, // alpha fade-in
+        a: 0,
       });
     }
   }
   initParticles();
 
   function assignTargets(targetPts){
-    // map particles to target points (repeat if not enough points)
     for(let i=0;i<particles.length;i++){
-      const p = particles[i];
       const t = targetPts[i % targetPts.length];
-      p.tx = t.x;
-      p.ty = t.y;
+      particles[i].tx = t.x;
+      particles[i].ty = t.y;
     }
   }
 
-  // --- Timeline / phases ---
-  // 0: spawn random dots
-  // 1: converge to cake
-  // 2: hold cake
-  // 3: morph to text
+  // --- Timeline ---
   const t0 = performance.now();
   const DUR_SPAWN = 1600;
   const DUR_TO_CAKE = 2600;
@@ -226,10 +241,56 @@
 
   function easeOutCubic(t){ return 1 - Math.pow(1-t, 3); }
 
+  // --- Fireworks particles ---
+  const fireworks = [];
+  let fireworksOn = false;
+
+  function spawnFirework(){
+    const x = Math.random()*W;
+    const y = (Math.random()*0.35 + 0.12)*H;
+    const count = 60;
+    const hue = Math.random()*360;
+
+    for(let i=0;i<count;i++){
+      const a = (Math.PI*2) * (i/count);
+      const sp = (Math.random()*2.2 + 1.2)*DPR;
+      fireworks.push({
+        x, y,
+        vx: Math.cos(a)*sp,
+        vy: Math.sin(a)*sp,
+        life: 70 + Math.random()*30,
+        hue
+      });
+    }
+  }
+
+  // --- Balloons ---
+  const balloonsBox = document.getElementById("balloons");
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+  function makeBalloon(){
+    const b = document.createElement("div");
+    b.className = "balloon";
+    b.style.left = rand(0, 100) + "%";
+    b.style.animationDuration = rand(10, 18) + "s";
+    b.style.animationDelay = rand(0, 2) + "s";
+    b.style.background = `hsla(${rand(0,360)}, 85%, 60%, 0.85)`;
+    const s = document.createElement("div");
+    s.className = "string";
+    b.appendChild(s);
+    balloonsBox.appendChild(b);
+    setTimeout(()=>b.remove(), 21000);
+  }
+
+  let balloonTimer = null;
+  function startBalloons(){
+    if(balloonTimer) return;
+    for(let i=0;i<10;i++) makeBalloon();
+    balloonTimer = setInterval(makeBalloon, 900);
+  }
+
   function step(now){
     const elapsed = now - t0;
 
-    // determine phase progress
     let phase = 0;
     let k = 0;
 
@@ -246,62 +307,85 @@
     }
 
     if(phase === 3 && k === 0){
-      // just started morph to text
       assignTargets(textPts);
     }
     if(phase === 3 && elapsed >= DUR_SPAWN + DUR_TO_CAKE + HOLD_CAKE + 20 && elapsed < DUR_SPAWN + DUR_TO_CAKE + HOLD_CAKE + 40){
-      // ensure targets assigned once
       assignTargets(textPts);
     }
 
-    // render
     ctx.clearRect(0,0,W,H);
 
-    // subtle glow
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
     for(const p of particles){
-      // fade in
       p.a = Math.min(1, p.a + 0.02);
 
       if(phase === 0){
-        // random drifting, dots appear
         p.x += p.vx;
         p.y += p.vy;
         if(p.x<0) p.x+=W; if(p.x>W) p.x-=W;
         if(p.y<0) p.y+=H; if(p.y>H) p.y-=H;
       } else {
-        // attract to target (cake/text)
         const attract = (phase === 1) ? easeOutCubic(k) : 1;
         const dx = (p.tx - p.x);
         const dy = (p.ty - p.y);
-        // spring-ish movement
         p.vx = p.vx*0.86 + dx*0.0065*DPR*attract;
         p.vy = p.vy*0.86 + dy*0.0065*DPR*attract;
         p.x += p.vx;
         p.y += p.vy;
       }
 
-      // draw dot
-      const r = 1.25*DPR; // dot size
       ctx.globalAlpha = 0.9 * p.a;
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#fff";
       ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+      ctx.arc(p.x, p.y, 1.25*DPR, 0, Math.PI*2);
       ctx.fill();
     }
 
     ctx.restore();
 
-    // optional: after final, draw tiny stable text glow
+    // Final text + fireworks + balloons
     if(phase === 3 && k > 0.85){
+      // show "gud mỏning"
       ctx.save();
-      ctx.globalAlpha = 0.18;
+      ctx.globalAlpha = 0.22;
       ctx.fillStyle = "#fff";
-      ctx.font = `700 ${Math.floor(Math.min(W,H)/22)}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
+      ctx.font = `800 ${Math.floor(Math.min(W,H)/16)}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
       ctx.textAlign = "center";
-      ctx.fillText("make a wish ✨", W/2, H/2 + Math.min(W,H)/4.2);
+      ctx.fillText("gud mỏning", W/2, H/2 + Math.min(W,H)/4.2);
+      ctx.restore();
+
+      // start balloons + fireworks once
+      if(!fireworksOn){
+        fireworksOn = true;
+        startBalloons();
+        spawnFirework();
+        setInterval(spawnFirework, 900);
+      }
+    }
+
+    // draw fireworks
+    if(fireworksOn){
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for(let i=fireworks.length-1;i>=0;i--){
+        const f = fireworks[i];
+        f.x += f.vx;
+        f.y += f.vy;
+        f.vx *= 0.985;
+        f.vy *= 0.985;
+        f.vy += 0.02*DPR;
+        f.life -= 1;
+
+        ctx.globalAlpha = Math.max(0, f.life/100);
+        ctx.fillStyle = `hsla(${f.hue}, 90%, 65%, 0.9)`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 1.6*DPR, 0, Math.PI*2);
+        ctx.fill();
+
+        if(f.life<=0) fireworks.splice(i,1);
+      }
       ctx.restore();
     }
 
